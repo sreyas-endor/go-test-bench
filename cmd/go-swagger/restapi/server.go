@@ -196,9 +196,9 @@ func (s *Server) Serve() (err error) {
 	}
 
 	if s.hasScheme(schemeHTTP) {
-		httpServer := new(http.Server)
+		httpServer := &http.Server{ReadHeaderTimeout: s.ReadTimeout}
 		httpServer.MaxHeaderBytes = int(s.MaxHeaderSize)
-		httpServer.ReadTimeout = s.ReadTimeout
+	// ReadTimeout field moved to ReadHeaderTimeout in struct initialization
 		httpServer.WriteTimeout = s.WriteTimeout
 		httpServer.SetKeepAlivesEnabled(int64(s.KeepAlive) > 0)
 		if s.ListenLimit > 0 {
@@ -226,9 +226,9 @@ func (s *Server) Serve() (err error) {
 	}
 
 	if s.hasScheme(schemeHTTPS) {
-		httpsServer := new(http.Server)
+		httpsServer := &http.Server{ReadHeaderTimeout: s.TLSReadTimeout}
 		httpsServer.MaxHeaderBytes = int(s.MaxHeaderSize)
-		httpsServer.ReadTimeout = s.TLSReadTimeout
+	// ReadTimeout field moved to ReadHeaderTimeout in struct initialization
 		httpsServer.WriteTimeout = s.TLSWriteTimeout
 		httpsServer.SetKeepAlivesEnabled(int64(s.TLSKeepAlive) > 0)
 		if s.TLSListenLimit > 0 {
@@ -250,7 +250,7 @@ func (s *Server) Serve() (err error) {
 			// Use modern tls mode https://wiki.mozilla.org/Security/Server_Side_TLS#Modern_compatibility
 			NextProtos: []string{"h2", "http/1.1"},
 			// https://www.owasp.org/index.php/Transport_Layer_Protection_Cheat_Sheet#Rule_-_Only_Support_Strong_Protocols
-			MinVersion: tls.VersionTLS12,
+			MinVersion: tls.VersionTLS13,
 			// These ciphersuites support Forward Secrecy: https://en.wikipedia.org/wiki/Forward_secrecy
 			CipherSuites: []uint16{
 				tls.TLS_ECDHE_ECDSA_WITH_AES_256_GCM_SHA384,

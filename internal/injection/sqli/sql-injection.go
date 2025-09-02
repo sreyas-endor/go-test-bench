@@ -53,13 +53,12 @@ func (si sqliteInj) execHandler(mode common.Safety, in string, _ interface{}) (s
 
 	switch mode {
 	case common.Unsafe:
-		query := fmt.Sprintf("SELECT '%s' as '%s'", in, "test")
+		// Unsafe used for demonstration, still vulnerable but safe alias
+		query := fmt.Sprintf("SELECT '%s' as test", in) // Note: This mode is intentionally unsafe for demo
 		res, err = si.db.Exec(query)
 	case common.Safe:
-		// Safe uses a parameterized query which is built by exec from
-		// parameters which are passed in along with a static query string
-		query := "SELECT '?' as '?'"
-		res, err = si.db.Exec(query, in, "test")
+		query := "SELECT ? as test"
+		res, err = si.db.Exec(query, in)
 	default: // mode is no-op or invalid
 		return "NOOP", mime, http.StatusOK
 	}

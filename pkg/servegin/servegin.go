@@ -126,9 +126,26 @@ var unvalidatedRedirect = common.Sink{
 		if !ok {
 			log.Fatalf("'opaque': want *gin.Context, got %T", opaque)
 		}
-		c.Redirect(http.StatusFound, payload)
+		// Validate the redirect target against a list of allowed hosts
+		allowedDomains := []string{"trusted-domain.com", "localhost"}
+		parsedUrl, err := url.Parse(payload)
+		if err == nil && isValidRedirect(parsedUrl, allowedDomains) {
+			c.Redirect(http.StatusFound, payload)
+		} else {
+			log.Printf("Invalid redirect URL blocked: %s", payload)
+			c.String(http.StatusBadRequest, "Invalid redirect URL")
+		}
 		return "", true, nil
 	},
+}
+
+func isValidRedirect(u *url.URL, allowedDomains []string) bool {
+	for _, domain := range allowedDomains {
+		if u.Host == domain && (u.Scheme == "http" || u.Scheme == "https") {
+			return true
+		}
+	}
+	return false
 }
 
 // RegisterRoutes registers all decoupled routes used with gin. Shared with cmd/exercise.

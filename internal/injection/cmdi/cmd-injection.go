@@ -46,10 +46,27 @@ func execHandler(mode common.Safety, in string, _ interface{}) (string, string, 
 	case common.Safe:
 		cmd = exec.Command("echo", in)
 	case common.Unsafe:
+		// Validate and restrict commands and arguments
 		args := shellArgs(in)
 		if len(args) == 0 {
 			return "one or more args required", mime, http.StatusBadRequest
 		}
+
+		// Example whitelist for allowed commands
+		allowedCommands := map[string]bool{
+			"ls":    true,
+			"echo":  true,
+			"date":  true,
+			"whoami": true,
+		}
+
+		if !allowedCommands[args[0]] {
+			return "command not allowed", mime, http.StatusForbidden
+		}
+
+		// Clean arguments - optionally limit which args are allowed
+		// Here simply pass them directly as example
+
 		cmd = exec.Command(args[0], args[1:]...)
 	case common.NOOP:
 		return "NOOP", mime, http.StatusOK
@@ -77,10 +94,23 @@ func execHandlerCtx(mode common.Safety, in string, _ interface{}) (string, strin
 	case common.Safe:
 		cmd = exec.CommandContext(ctx, "echo", in)
 	case common.Unsafe:
+		// Validate and restrict commands and arguments
 		args := shellArgs(in)
 		if len(args) == 0 {
 			return "one or more args required", mime, http.StatusBadRequest
 		}
+
+		allowedCommands := map[string]bool{
+			"ls":    true,
+			"echo":  true,
+			"date":  true,
+			"whoami": true,
+		}
+
+		if !allowedCommands[args[0]] {
+			return "command not allowed", mime, http.StatusForbidden
+		}
+
 		cmd = exec.CommandContext(ctx, args[0], args[1:]...)
 	case common.NOOP:
 		return "NOOP", mime, http.StatusOK

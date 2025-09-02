@@ -4,6 +4,7 @@ import (
 	"flag"
 	"log"
 	"net/http"
+	"time"
 
 	"github.com/Contrast-Security-OSS/go-test-bench/internal/common"
 	"github.com/Contrast-Security-OSS/go-test-bench/pkg/servechi"
@@ -19,5 +20,14 @@ func main() {
 	flag.Parse()
 
 	router := servechi.Setup()
-	log.Fatal(http.ListenAndServe(servechi.Pd.Addr, router))
+	srv := &http.Server{
+		Addr: servechi.Pd.Addr,
+		Handler: router,
+		ReadHeaderTimeout: 15 * time.Second,
+		ReadTimeout: 15 * time.Second,
+		WriteTimeout: 10 * time.Second,
+		IdleTimeout: 30 * time.Second,
+	}
+
+	log.Fatal(srv.ListenAndServe())
 }

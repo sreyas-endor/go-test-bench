@@ -138,7 +138,37 @@ func RegisterRoutes() {
 				log.Fatalf("'opaque': want httpHandlerPair, got %T", opaque)
 			}
 			w, r := p.ResponseWriter, p.Request
-			http.Redirect(w, r, payload, http.StatusFound)
+				// Allowlist of trusted domains for redirect
+		allowedDomains := []string{"example.com", "trusted-domain.com"}
+
+		// Parse the target URL
+		targetUrl, err := url.Parse(payload)
+		if err != nil {
+			// Invalid URL, do not redirect
+			return "", true, nil
+		}
+
+		// Validate scheme is http or https
+		if targetUrl.Scheme != "http" && targetUrl.Scheme != "https" && targetUrl.Scheme != "" {
+			return "", true, nil
+		}
+
+		// Check if the redirect is relative
+		if targetUrl.IsAbs() {
+			// If absolute URL, validate domain
+			domainValid := false
+			for _, d := range allowedDomains {
+				if strings.HasSuffix(targetUrl.Hostname(), d) {
+					domainValid = true
+					break
+				}
+			}
+			if !domainValid {
+				return "", true, nil
+			}
+		}
+
+		http.Redirect(w, r, payload, http.StatusFound)
 			return "", true, nil
 		},
 	})

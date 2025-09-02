@@ -98,7 +98,11 @@ func main() {
 }
 
 func goFmt(path string) {
-	gf := exec.Command("gofmt", "-w", path)
+	gofmtPath, err := exec.LookPath("gofmt")
+	if err != nil {
+		log.Fatal(err)
+	}
+	gf := exec.Command(gofmtPath, "-w", path)
 	gf.Stderr, gf.Stdout = os.Stderr, os.Stdout
 	if err := gf.Run(); err != nil {
 		log.Fatal(err)
@@ -122,7 +126,12 @@ func generateYaml(tdata tmplData, tfuncs template.FuncMap, w io.Writer) error {
 
 func runSwagger(cmdDir string) error {
 	//swagger generate server --target ../../go-swagger --name SwaggerBench --spec ../swagger.yml --principal interface{} --exclude-main
-	swag := exec.Command("swagger")
+
+	swagPath, err := exec.LookPath("swagger")
+	if err != nil {
+		return err
+	}
+	swag := exec.Command(swagPath)
 	swag.Args = append(swag.Args,
 		"generate", "server",
 		"--target", cmdDir,

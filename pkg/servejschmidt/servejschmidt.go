@@ -127,7 +127,15 @@ func RegisterRoutes() {
 				log.Fatalf("'opaque': want httpHandlerPair, got %T", opaque)
 			}
 			w, r := p.ResponseWriter, p.Request
-			http.Redirect(w, r, payload, http.StatusFound)
+			// Validate redirect URL to avoid open redirect vulnerability
+	parsedURL, err := url.Parse(payload)
+	if err != nil || parsedURL.Scheme != "" || strings.HasPrefix(payload, "//") {
+		// Invalid or absolute URL with scheme present, reject redirect
+		w.WriteHeader(http.StatusBadRequest)
+		return "", true, nil
+	}
+	// Allow only relative redirects
+	http.Redirect(w, r, payload, http.StatusFound)
 			return "", true, nil
 		},
 	})

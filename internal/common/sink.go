@@ -74,8 +74,10 @@ func (s *Sink) AddPayloadToRequest(req *http.Request, inputType, key, payload st
 		req.Body = io.NopCloser(strings.NewReader(form.Encode()))
 	case "cookies":
 		req.AddCookie(&http.Cookie{
-			Name:  key,
-			Value: payload,
+			Name:     key,
+			Value:    payload,
+			HttpOnly: true,
+			Secure:   true,
 		})
 	case "headers":
 		req.Header.Set(key, payload)
