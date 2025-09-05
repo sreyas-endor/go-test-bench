@@ -17,6 +17,33 @@ import (
 	"github.com/julienschmidt/httprouter"
 )
 
+// isValidRedirectURL safely validates a redirect URL to avoid open redirect vulnerabilities.
+// It allows relative paths or URLs with hosts in an allowlist and only http/https schemes.
+func isValidRedirectURL(rawurl string) bool {
+	parsed, err := url.Parse(rawurl)
+	if err != nil {
+		return false
+	}
+
+	// allow relative URLs (Path must start with '/')
+	if parsed.Host == "" {
+		return strings.HasPrefix(parsed.Path, "/")
+	}	// allow only these schemes
+	if parsed.Scheme != "http" && parsed.Scheme != "https" {
+		return false
+	}
+
+	// whitelist of allowed hosts
+	allowedHosts := []string{"trusted-domain.com", "example.com"}
+	for _, h := range allowedHosts {
+		if strings.EqualFold(parsed.Host, h) {
+			return true
+		}
+	}
+
+	return false
+}
+
 // Pd is unchanging parameter data shared between all routes.
 var Pd = common.ConstParams{
 	Year:      2022,
@@ -127,6 +154,20 @@ func RegisterRoutes() {
 				log.Fatalf("'opaque': want httpHandlerPair, got %T", opaque)
 			}
 			w, r := p.ResponseWriter, p.Request
+			if !isValidRedirectURL(payload) {
+				// Invalid redirect URL, write an error instead of redirecting
+				w.WriteHeader(http.StatusBadRequest)
+				fmt.Fprint(w, "Invalid redirect URL")
+				return "", true, nil
+			}
+
+			if !isValidRedirectURL(payload) {
+				// Invalid redirect URL, write an error instead of redirecting
+				w.WriteHeader(http.StatusBadRequest)
+				fmt.Fprint(w, "Invalid redirect URL")
+				return "", true, nil
+			}
+
 			http.Redirect(w, r, payload, http.StatusFound)
 			return "", true, nil
 		},

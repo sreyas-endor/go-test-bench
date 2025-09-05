@@ -7,7 +7,6 @@ import (
 	"log"
 	"net/http"
 	"os/exec"
-	"strings"
 
 	"github.com/Contrast-Security-OSS/go-test-bench/internal/common"
 )
@@ -46,11 +45,7 @@ func execHandler(mode common.Safety, in string, _ interface{}) (string, string, 
 	case common.Safe:
 		cmd = exec.Command("echo", in)
 	case common.Unsafe:
-		args := shellArgs(in)
-		if len(args) == 0 {
-			return "one or more args required", mime, http.StatusBadRequest
-		}
-		cmd = exec.Command(args[0], args[1:]...)
+		return "unsafe mode not allowed", mime, http.StatusForbidden
 	case common.NOOP:
 		return "NOOP", mime, http.StatusOK
 	default:
@@ -77,11 +72,7 @@ func execHandlerCtx(mode common.Safety, in string, _ interface{}) (string, strin
 	case common.Safe:
 		cmd = exec.CommandContext(ctx, "echo", in)
 	case common.Unsafe:
-		args := shellArgs(in)
-		if len(args) == 0 {
-			return "one or more args required", mime, http.StatusBadRequest
-		}
-		cmd = exec.CommandContext(ctx, args[0], args[1:]...)
+		return "unsafe mode not allowed", mime, http.StatusForbidden
 	case common.NOOP:
 		return "NOOP", mime, http.StatusOK
 	default:
@@ -96,9 +87,4 @@ func execHandlerCtx(mode common.Safety, in string, _ interface{}) (string, strin
 		log.Print(msg)
 	}
 	return out.String(), mime, http.StatusOK
-}
-
-// assembles a command that will run unsanitized user input in a system shell
-func shellArgs(in string) []string {
-	return strings.Fields(in)
 }

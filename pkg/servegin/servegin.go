@@ -20,7 +20,7 @@ import (
 
 var base = gin.H{"Framework": "Gin", "Logo": "https://raw.githubusercontent.com/gin-gonic/logo/master/color.png"}
 
-//return a copy of 'base', with Name updated. uses a copy to avoid race conditions.
+// return a copy of 'base', with Name updated. uses a copy to avoid race conditions.
 func templateData(name string) gin.H {
 	cpy := make(gin.H, len(base)+1)
 	for k, v := range base {
@@ -54,7 +54,7 @@ func loadTemplates() multitemplate.Renderer {
 	return r
 }
 
-//add a handler to gin
+// add a handler to gin
 func add(router *gin.Engine, rt common.Route) {
 	base := router.Group(rt.Base)
 	base.GET("", func(c *gin.Context) {
@@ -126,7 +126,32 @@ var unvalidatedRedirect = common.Sink{
 		if !ok {
 			log.Fatalf("'opaque': want *gin.Context, got %T", opaque)
 		}
+
+		// Validate redirect URL
+		targetURL, err := url.Parse(payload)
+		if err != nil {
+			// If parsing fails, redirect to root
+			c.Redirect(http.StatusFound, "/")
+			return "", true, nil
+		}
+
+		// If URL is absolute, validate against an allowlist
+		if targetURL.IsAbs() {
+			allowedDomains := map[string]bool{
+				"trusted-domain.com": true,
+				"example.org":        true,
+			}
+
+			if !allowedDomains[targetURL.Hostname()] {
+				// Not allowed domain, redirect to root
+				c.Redirect(http.StatusFound, "/")
+				return "", true, nil
+			}
+		}
+
+		// Otherwise safe to redirect
 		c.Redirect(http.StatusFound, payload)
+
 		return "", true, nil
 	},
 }

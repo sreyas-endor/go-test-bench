@@ -116,7 +116,7 @@ func newHandler(v common.Route) http.HandlerFunc {
 			}
 			w.Header().Set("Content-Type", mime)
 			w.Header().Set("Cache-Control", "no-store") //makes development a whole lot easier
-			fmt.Fprint(w, data)
+			fmt.Fprint(w, template.HTMLEscapeString(data))
 			return
 		}
 		// does not match any sink or the main page
@@ -144,10 +144,17 @@ func RegisterRoutes() {
 				log.Fatalf("'opaque': want httpHandlerPair, got %T", opaque)
 			}
 			w, r := p.ResponseWriter, p.Request
+			parsedURL, err := url.Parse(payload)
+			if err != nil || (parsedURL.IsAbs() && parsedURL.Host != r.Host) {
+				// Unsafe redirect, fallback to safe path
+				http.Redirect(w, r, "/", http.StatusFound)
+				return "", true, nil
+			}
 			http.Redirect(w, r, payload, http.StatusFound)
 			return "", true, nil
 		},
 	})
+
 	xss.RegisterRoutes()
 }
 

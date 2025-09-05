@@ -17,6 +17,31 @@ import (
 	"github.com/go-chi/chi"
 )
 
+// isValidRedirect validates a URL string for safe redirects
+// Allows relative paths (starting with /) and
+// allows absolute URLs only to domains in the allowlist
+func isValidRedirect(target string) bool {
+	if target == "" {
+		return false
+	}
+	// relative URLs are allowed
+	if strings.HasPrefix(target, "/") {
+		return true
+	}
+	// try to parse the URL
+	parsedURL, err := url.Parse(target)
+	if err != nil {
+		return false
+	}
+	allowedDomains := []string{"localhost", "127.0.0.1"} // add other trusted domains as needed
+	for _, d := range allowedDomains {
+		if strings.EqualFold(parsedURL.Hostname(), d) {
+			return true
+		}
+	}
+	return false
+}
+
 // Pd is unchanging parameter data shared between all routes.
 var Pd = common.ConstParams{
 	Year:      2022,
@@ -76,6 +101,7 @@ func add(router chi.Router, rt common.Route) {
 	}
 	// requests to main page without trailing slash are redirected
 	// with trailing slash included to mimic behavior of other frameworks
+
 	router.Get(rt.Base, func(w http.ResponseWriter, r *http.Request) {
 		var path string
 		if r.URL.RawQuery != "" {
@@ -84,6 +110,9 @@ func add(router chi.Router, rt common.Route) {
 			path = rt.Base + "/"
 		}
 		redirectURL := fmt.Sprintf("//%s%s", r.Host, path)
+		if !isValidRedirect(redirectURL) { // Validate redirect URL
+			redirectURL = "/" // fallback
+		}
 		http.Redirect(w, r, redirectURL, http.StatusMovedPermanently)
 	})
 	// main page
@@ -114,7 +143,6 @@ func add(router chi.Router, rt common.Route) {
 			router.Get(rt.Base+"/{sink}/"+input+"/{mode}/*", newHandler(rt))
 		}
 	}
-
 }
 
 type httpHandlerPair struct {
@@ -138,6 +166,10 @@ func RegisterRoutes() {
 				log.Fatalf("'opaque': want httpHandlerPair, got %T", opaque)
 			}
 			w, r := p.ResponseWriter, p.Request
+			if !isValidRedirect(payload) {
+				// fallback to safe path
+				payload = "/"
+			}
 			http.Redirect(w, r, payload, http.StatusFound)
 			return "", true, nil
 		},

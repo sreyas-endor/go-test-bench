@@ -4,6 +4,7 @@ import (
 	"flag"
 	"log"
 	"net/http"
+	"time"
 
 	"github.com/Contrast-Security-OSS/go-test-bench/internal/common"
 	"github.com/Contrast-Security-OSS/go-test-bench/pkg/servestd"
@@ -19,5 +20,16 @@ func main() {
 	flag.Parse()
 
 	servestd.Setup()
-	log.Fatal(http.ListenAndServe(servestd.Pd.Addr, nil))
+
+	// create a custom HTTP server with timeouts to mitigate resource exhaustion attacks
+	srv := &http.Server{
+		Addr:              servestd.Pd.Addr,
+		Handler:           nil, // default http.DefaultServeMux
+		ReadHeaderTimeout: 15 * time.Second,
+		ReadTimeout:       15 * time.Second,
+		WriteTimeout:      10 * time.Second,
+		IdleTimeout:       30 * time.Second,
+	}
+
+	log.Fatal(srv.ListenAndServe())
 }

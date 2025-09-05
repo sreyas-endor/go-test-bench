@@ -31,7 +31,7 @@ func FuncMap() template.FuncMap {
 // call once to generate 3 commands
 // {{ curl $addr $base .URL "headers-json" "POST" "-H \"Content-Type: application/json\" \\\n    -H \"credentials:{...}\""}}
 // -> curl http://localhost:8080/sqlInjection/sqlite3.exec/headers-json/unsafe -X POST -H ...
-func writeCurlCmds(addr, base, url, input, payload string, extraargs ...string) template.HTML {
+func writeCurlCmds(addr, base, url, input, payload string, extraargs ...string) string {
 	var out []string
 	modes := []struct{ name, frag string }{
 		{"unsafe", "unsafe"},
@@ -63,20 +63,19 @@ func writeCurlCmds(addr, base, url, input, payload string, extraargs ...string) 
 		fullURL := fmt.Sprintf("http://%s%s/%s/%s/%s", addr, base, url, input, m.frag)
 		out = append(out, fmt.Sprintf("<p>%s</p><pre class=%q>curl %s \\\n    %s</pre>", m.name, m.frag, fullURL, args))
 	}
-	return template.HTML(strings.Join(out, "\n"))
+	return strings.Join(out, "\n")
 }
 
 // do we use curl for this input type?
 //
 // current input types ( * --> needs curl ):
 //
-//       body
-//     * cookies
-//     * headers
-//     * headers-json
-//       params
-//       query
-//
+//	  body
+//	* cookies
+//	* headers
+//	* headers-json
+//	  params
+//	  query
 func needsCurl(input string) bool {
 	switch {
 	case strings.Contains(input, "header"):

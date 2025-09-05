@@ -180,6 +180,8 @@ func (s *Server) Serve() (err error) {
 		if int64(s.CleanupTimeout) > 0 {
 			domainSocket.IdleTimeout = s.CleanupTimeout
 		}
+		// Add ReadHeaderTimeout to protect against Slowloris attacks
+		domainSocket.ReadHeaderTimeout = s.ReadTimeout
 
 		configureServer(domainSocket, "unix", string(s.SocketPath))
 
@@ -199,6 +201,7 @@ func (s *Server) Serve() (err error) {
 		httpServer := new(http.Server)
 		httpServer.MaxHeaderBytes = int(s.MaxHeaderSize)
 		httpServer.ReadTimeout = s.ReadTimeout
+		httpServer.ReadHeaderTimeout = s.ReadTimeout
 		httpServer.WriteTimeout = s.WriteTimeout
 		httpServer.SetKeepAlivesEnabled(int64(s.KeepAlive) > 0)
 		if s.ListenLimit > 0 {
@@ -229,6 +232,7 @@ func (s *Server) Serve() (err error) {
 		httpsServer := new(http.Server)
 		httpsServer.MaxHeaderBytes = int(s.MaxHeaderSize)
 		httpsServer.ReadTimeout = s.TLSReadTimeout
+		httpsServer.ReadHeaderTimeout = s.TLSReadTimeout
 		httpsServer.WriteTimeout = s.TLSWriteTimeout
 		httpsServer.SetKeepAlivesEnabled(int64(s.TLSKeepAlive) > 0)
 		if s.TLSListenLimit > 0 {
@@ -250,16 +254,7 @@ func (s *Server) Serve() (err error) {
 			// Use modern tls mode https://wiki.mozilla.org/Security/Server_Side_TLS#Modern_compatibility
 			NextProtos: []string{"h2", "http/1.1"},
 			// https://www.owasp.org/index.php/Transport_Layer_Protection_Cheat_Sheet#Rule_-_Only_Support_Strong_Protocols
-			MinVersion: tls.VersionTLS12,
-			// These ciphersuites support Forward Secrecy: https://en.wikipedia.org/wiki/Forward_secrecy
-			CipherSuites: []uint16{
-				tls.TLS_ECDHE_ECDSA_WITH_AES_256_GCM_SHA384,
-				tls.TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384,
-				tls.TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256,
-				tls.TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256,
-				tls.TLS_ECDHE_ECDSA_WITH_CHACHA20_POLY1305,
-				tls.TLS_ECDHE_RSA_WITH_CHACHA20_POLY1305,
-			},
+			MinVersion: tls.VersionTLS13,
 		}
 
 		// build standard config from server options

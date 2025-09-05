@@ -2,6 +2,7 @@ package serveswagger
 
 import (
 	"fmt"
+	"html"
 	"log"
 	"net/http"
 	"os"
@@ -169,7 +170,7 @@ func (r *responder) WriteResponse(w http.ResponseWriter, p runtime.Producer) {
 			}
 			w.Header().Set("Content-Type", mime)
 			w.Header().Set("Cache-Control", "no-store") //makes development a whole lot easier
-			fmt.Fprint(w, data)
+			fmt.Fprint(w, html.EscapeString(data))
 			return
 		}
 	}

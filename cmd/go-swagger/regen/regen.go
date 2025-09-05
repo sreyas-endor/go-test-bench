@@ -98,7 +98,12 @@ func main() {
 }
 
 func goFmt(path string) {
-	gf := exec.Command("gofmt", "-w", path)
+	// Resolve the gofmt command full path
+	gofmtCmd, err := exec.LookPath("gofmt")
+	if err != nil {
+		log.Fatal(err)
+	}
+	gf := exec.Command(gofmtCmd, "-w", path)
 	gf.Stderr, gf.Stdout = os.Stderr, os.Stdout
 	if err := gf.Run(); err != nil {
 		log.Fatal(err)
@@ -122,7 +127,13 @@ func generateYaml(tdata tmplData, tfuncs template.FuncMap, w io.Writer) error {
 
 func runSwagger(cmdDir string) error {
 	//swagger generate server --target ../../go-swagger --name SwaggerBench --spec ../swagger.yml --principal interface{} --exclude-main
-	swag := exec.Command("swagger")
+	// Resolve the swagger command full path
+	swaggerCmd, err := exec.LookPath("swagger")
+	if err != nil {
+		return err
+	}
+
+	swag := exec.Command(swaggerCmd)
 	swag.Args = append(swag.Args,
 		"generate", "server",
 		"--target", cmdDir,
@@ -189,10 +200,10 @@ func routePkg(r *common.Route) string {
 	return strings.Trim(pkg, "-_ /")
 }
 
-//return an identifier for the route, suitable for use in an exported function name
+// return an identifier for the route, suitable for use in an exported function name
 func routeIdentifier(r *common.Route) string { return exportIdentifier(r.Base) }
 
-//return an identifier suitable for use in an exported function name
+// return an identifier suitable for use in an exported function name
 func exportIdentifier(id string) string {
 	id = strings.Trim(id, "-./ _")
 	//swagger replaces lowercase initialisms that the linter would complain about
